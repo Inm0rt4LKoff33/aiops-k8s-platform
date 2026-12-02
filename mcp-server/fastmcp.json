@@ -1,0 +1,14 @@
+{
+  "$schema": "https://gofastmcp.com/public/schemas/fastmcp.json/v1.json",
+  "source": {
+    "path": "server.py"
+  },
+  "deployment": {
+    "env": {
+      "NEO4J_URI": "${NEO4J_URI}",
+      "NEO4J_USER": "${NEO4J_USER}",
+      "NEO4J_PASSWORD": "${NEO4J_PASSWORD}",
+      "NEO4J_DATABASE": "${NEO4J_DATABASE}"
+    }
+  }
+}
