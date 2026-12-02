@@ -33,6 +33,28 @@ class IncidenciaActiva(BaseModel):
     nombre: str
     namespace: str
 
+class SintomaAfectado(BaseModel):
+    alertname: str
+    sintoma: str | None
+    desde: str
+    hasta: str | None
+    tipo: str
+    nombre: str
+    namespace: str
+
+class ExperimentoCorrelacionado(BaseModel):
+    nombre: str
+    kind: str
+    accion: str
+    namespace: str
+    estado_correlacion: str
+    iniciado_en: str
+
+class CausaProbable(BaseModel):
+    incidencia_id: str
+    experimentos: list[ExperimentoCorrelacionado]
+    sintomas: list[SintomaAfectado]
+
 def _read(query: str, **params: Any) -> list[dict[str, Any]]:
     try:
         records = driver.execute_query(query, params, database_=DATABASE, routing_=RoutingControl.READ).records
@@ -92,3 +114,25 @@ def incidencias_activas(
     parse_results = [_coerce(result) for result in results]
 
     return [IncidenciaActiva(**r) for r in parse_results]
+
+@mcp.tool(title="Obtener causa probable de una incidencia", description="Devuelve la causa probable de una incidencia en la base de datos de Neo4j.")
+def causa_probable(incidencia_id: str) -> CausaProbable:
+    query = """
+        MATCH (i:Incidencia {id: $incidencia_id})-[r:AFECTA]->(o)
+        WITH i, collect({alertname: r.alertname, sintoma: r.sintoma, desde: r.desde, hasta: r.hasta, tipo: labels(o)[0], nombre: o.nombre, namespace: o.namespace}) AS sintomas
+            OPTIONAL MATCH (i)-[c:CAUSADA_POR]->(e:Experimento)
+        WITH i, sintomas, c, e
+            ORDER BY e.iniciado_en DESC
+        RETURN i.id AS incidencia_id, sintomas,
+        [x IN collect({nombre: e.nombre, kind: e.kind, accion: e.accion, namespace: e.namespace, estado_correlacion: c.estado, iniciado_en: e.iniciado_en}) WHERE x.nombre IS NOT NULL] AS experimentos
+    """
+
+    results = _read(query, incidencia_id=incidencia_id)
+
+    if not results:
+        raise ToolError(f"No se encontró la incidencia {incidencia_id}.")
+
+    parse_results = _coerce(results[0])
+    parse_results["sintomas"] = [_coerce(sintoma) for sintoma in parse_results["sintomas"]]
+    parse_results["experimentos"] = [_coerce(experimento) for experimento in parse_results["experimentos"]]
+    return CausaProbable(**parse_results)
