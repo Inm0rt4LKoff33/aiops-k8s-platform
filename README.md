@@ -53,5 +53,5 @@ conocida (ground truth).
 - [x] Inyección de fallos con Chaos Mesh — validado en vivo con tres tipos de falla (pod-kill, pod-failure, saturación de CPU)
 - [x] Colectores de topología en tiempo real (reemplazan el pipeline PySpark original)
 - [x] Knowledge Graph (Neo4j): topología + causalidad (`Experimento`/`Incidencia`) + correlación automática por ventana temporal y topología
-- [x] Servidor MCP — 5 herramientas implementadas y probadas contra el clúster real (`obtener_estado_recurso`, `incidencias_activas`, `causa_probable`, `radio_impacto`, `get_graph_schema`), ver `mcp-server/TESTING.md`
+- [x] Servidor MCP — 6 herramientas implementadas y probadas contra el clúster real (`obtener_estado_recurso`, `incidencias_activas`, `causa_probable`, `radio_impacto`, `get_graph_schema`, `run_cypher_read`), ver `mcp-server/TESTING.md`
 - [ ] Dashboard de visualización — pendiente, trabajo futuro
