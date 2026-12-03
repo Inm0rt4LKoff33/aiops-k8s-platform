@@ -7,27 +7,33 @@ infraestructura Kubernetes mediante un Knowledge Graph (Neo4j) y un servidor MCP
 ## Arquitectura
 
 ```
-Telemetría del clúster (logs, métricas, eventos, configs)
+API de Kubernetes + Prometheus/Alertmanager + Chaos Mesh
         ↓
-Pipeline de procesamiento a escala (PySpark / batch histórico)
+Colectores en tiempo real (watch sobre la API de Kubernetes y webhooks de Alertmanager)
         ↓
-Knowledge Graph en Neo4j (topología + relaciones + incidentes correlacionados)
+Knowledge Graph en Neo4j (topología + causalidad: Experimento/Incidencia correlacionados)
         ↓
-    ├── Análisis: detección de anomalías, causa raíz, predicción
-    ├── Dashboard web interactivo (visualización del grafo + métricas + timeline)
-    └── Servidor MCP → agente de IA (diagnóstico conversacional)
+    ├── Correlación de causa raíz (consultas Cypher: ventana temporal + topología)
+    ├── Servidor MCP → agente de IA (diagnóstico conversacional)
+    └── Dashboard web interactivo (visualización del grafo + incidencias) [pendiente]
 
 Todo desplegado sobre Kubernetes
 ```
 
+El pipeline de ingesta por lotes (PySpark) y la detección de anomalías por aprendizaje
+automático contemplados originalmente se sustituyeron por colectores en tiempo real
+y reglas de alerta deterministas sobre Prometheus — suficientes para validar el
+método de correlación sin la complejidad de entrenar modelos no supervisados sobre
+un entorno sintético con pocos datos históricos (ver TFM, capítulo de conclusiones).
+
 ## Estructura del repositorio
 
-- `infra/` — configuración del clúster, aplicación de referencia, chaos engineering
-- `pipeline/` — ingesta y procesamiento de telemetría (PySpark)
-- `knowledge-graph/` — esquema y carga del grafo en Neo4j
-- `analysis/` — detección de anomalías, análisis de causa raíz, modelo predictivo
-- `dashboard/` — visualización web interactiva
-- `mcp-server/` — servidor MCP que expone el grafo y el análisis a un agente de IA
+- `infra/` — configuración del clúster, aplicación de referencia, pila de observabilidad y chaos engineering
+- `knowledge-graph/` — esquema del grafo (`schema.md`) y los colectores de telemetría en tiempo real (`telemetry/`: topología, incidencias, experimentos de caos)
+- `pipeline/` — orquestador que levanta, supervisa y reinicia los procesos de recolección
+- `pruebas/` — manifiestos de experimentos de Chaos Mesh usados en la campaña de validación
+- `mcp-server/` — servidor MCP que expone el grafo a un agente de IA (ver estado abajo)
+- `analysis/`, `dashboard/` — directorios reservados, sin contenido todavía (ver Estado actual)
 
 ## Entorno de datos
 
@@ -43,10 +49,9 @@ conocida (ground truth).
 
 - [x] Clúster Kubernetes local (`kind`) desplegado
 - [x] Online Boutique desplegado y generando tráfico sintético realista
-- [ ] Pila de observabilidad (Prometheus, agregador de logs)
-- [ ] Inyección de fallos con chaos engineering
-- [ ] Pipeline de ingesta/procesamiento (PySpark)
-- [ ] Knowledge Graph (Neo4j)
-- [ ] Análisis (anomalías, causa raíz, predicción)
-- [ ] Dashboard de visualización
-- [ ] Servidor MCP
+- [x] Pila de observabilidad (Prometheus, Alertmanager)
+- [x] Inyección de fallos con Chaos Mesh — validado en vivo con tres tipos de falla (pod-kill, pod-failure, saturación de CPU)
+- [x] Colectores de topología en tiempo real (reemplazan el pipeline PySpark original)
+- [x] Knowledge Graph (Neo4j): topología + causalidad (`Experimento`/`Incidencia`) + correlación automática por ventana temporal y topología
+- [x] Servidor MCP — 4 herramientas implementadas y probadas contra el clúster real (`obtener_estado_recurso`, `incidencias_activas`, `causa_probable`, `radio_impacto`), ver `mcp-server/TESTING.md`
+- [ ] Dashboard de visualización — pendiente, trabajo futuro

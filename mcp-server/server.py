@@ -55,6 +55,17 @@ class CausaProbable(BaseModel):
     experimentos: list[ExperimentoCorrelacionado]
     sintomas: list[SintomaAfectado]
 
+class RecursoImpactado(BaseModel):
+    tipo: str
+    nombre: str
+    namespace: str
+
+class RadioImpacto(BaseModel):
+    tipo: str | None
+    nombre: str
+    namespace: str
+    recursos_impactados: list[RecursoImpactado]
+
 def _read(query: str, **params: Any) -> list[dict[str, Any]]:
     try:
         records = driver.execute_query(query, params, database_=DATABASE, routing_=RoutingControl.READ).records
@@ -136,3 +147,48 @@ def causa_probable(incidencia_id: str) -> CausaProbable:
     parse_results["sintomas"] = [_coerce(sintoma) for sintoma in parse_results["sintomas"]]
     parse_results["experimentos"] = [_coerce(experimento) for experimento in parse_results["experimentos"]]
     return CausaProbable(**parse_results)
+
+@mcp.tool(title="Obtener radio de impacto de un recurso", description="Devuelve los recursos que, según la topología del grafo, se verían impactados si el recurso dado fallara.")
+def radio_impacto(
+    tipo: Annotated[Literal["Pod", "Deployment"], Field(title="Tipo de recurso", description="El tipo de recurso de origen (Pod o Deployment)")],
+    nombre: Annotated[str, Field(title="Nombre del recurso", description="El nombre del recurso de origen")],
+    namespace: Annotated[str, Field(title="Namespace", description="El namespace del recurso de origen")],
+) -> RadioImpacto:
+
+    if tipo == "Pod":
+        query_clause = """
+        MATCH (p:Pod {nombre: $nombre, namespace: $namespace})
+        """
+        variable="p"
+    elif tipo == "Deployment":
+        query_clause = """
+        MATCH (d:Deployment {nombre: $nombre, namespace: $namespace})
+        OPTIONAL MATCH (d)-[:GESTIONA]->(p:Pod)
+        """
+        variable="d"
+    else:
+        raise ToolError(f"Tipo de recurso no válido: {tipo}")
+
+
+    query = f"""
+        {query_clause}
+        OPTIONAL MATCH (p)<-[:SELECCIONA]-(s:Service)
+        OPTIONAL MATCH (s)<-[:ENRUTA_A]-(g:Ingress)
+        OPTIONAL MATCH (s)<-[:DEPENDE_DE {{critica: true}}]-(dep:Deployment)
+        RETURN {variable}.nombre AS nombre, {variable}.namespace AS namespace, 
+            [x IN collect(DISTINCT {{tipo: 'Service', nombre: s.nombre, namespace: s.namespace}}) +
+                  collect(DISTINCT {{tipo: 'Ingress', nombre: g.nombre, namespace: g.namespace}}) +
+                  collect(DISTINCT {{tipo: 'Deployment', nombre: dep.nombre, namespace: dep.namespace}})
+            WHERE x.nombre IS NOT NULL] AS recursos_impactados"""
+
+    results = _read(query, nombre=nombre, namespace=namespace)
+
+    if not results:
+        raise ToolError(f"No se encontró el recurso {tipo} {nombre} en el namespace {namespace}.")
+
+    if not results[0]["recursos_impactados"]:
+        return RadioImpacto(tipo=tipo, nombre=nombre, namespace=namespace, recursos_impactados=[])
+      
+    parse_results = _coerce(results[0])
+    parse_results["recursos_impactados"] = [_coerce(recurso) for recurso in parse_results["recursos_impactados"]]
+    return RadioImpacto(tipo=tipo, **parse_results)
