@@ -66,6 +66,10 @@ class RadioImpacto(BaseModel):
     namespace: str
     recursos_impactados: list[RecursoImpactado]
 
+class GraphSchema(BaseModel):
+    labels: list[str]
+    tipos_relacion: list[str]
+
 def _read(query: str, **params: Any) -> list[dict[str, Any]]:
     try:
         records = driver.execute_query(query, params, database_=DATABASE, routing_=RoutingControl.READ).records
@@ -192,3 +196,16 @@ def radio_impacto(
     parse_results = _coerce(results[0])
     parse_results["recursos_impactados"] = [_coerce(recurso) for recurso in parse_results["recursos_impactados"]]
     return RadioImpacto(tipo=tipo, **parse_results)
+
+@mcp.tool(title="Obtener esquema del grafo", description="Devuelve las etiquetas de nodo y los tipos de relación existentes en el grafo de conocimiento.")
+def get_graph_schema() -> GraphSchema:
+    query = """
+        CALL db.labels() YIELD label
+        WITH collect(label) AS labels
+        CALL db.relationshipTypes() YIELD relationshipType
+        RETURN labels, collect(relationshipType) AS tipos_relacion
+"""
+    results = _read(query)
+
+    parse_results = _coerce(results[0])
+    return GraphSchema(**parse_results)
