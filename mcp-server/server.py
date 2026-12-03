@@ -229,5 +229,5 @@ def run_cypher_read(
 ) -> list[dict[str, Any]]:
    
     results = _read(query, **(params or {}))
-    parse_results = [_coerce(result) for result in results]
+    parse_results = _coerce(results[:MAX_ROWS])  # Truncar a MAX_ROWS como salvaguarda
     return parse_results
