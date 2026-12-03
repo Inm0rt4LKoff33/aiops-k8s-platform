@@ -15,6 +15,8 @@ driver = GraphDatabase.driver(
 )
 DATABASE = os.environ.get("NEO4J_DATABASE", "neo4j")
 
+MAX_ROWS = 100 # Máximo de filas a devolver en las consultas Cypher de lectura
+
 class EstadoRecurso(BaseModel):
     tipo: str
     nombre: str
@@ -79,8 +81,18 @@ def _read(query: str, **params: Any) -> list[dict[str, Any]]:
         raise ToolError(f"Consulta rechazada por Neo4j: {e.message}")
     return [record.data() for record in records]
 
-def _coerce(d: dict[str, Any]) -> dict[str, Any]:
-    return {k: v if isinstance(v, (str, int, float, bool, list, dict, type(None))) else str(v) for k, v in d.items()}
+def _coerce(v: Any) -> Any:
+    if isinstance(v, dict):
+        return {k: _coerce(val) for k, val in v.items()}
+
+    elif isinstance(v, list):
+        return [_coerce(item) for item in v]
+    
+    elif isinstance(v, (str, int, float, bool, type(None))):
+        return v
+    
+    else:
+        return str(v)
 
 @mcp.tool(title="Obtener estado de un recurso", description="Devuelve el estado de un recurso en la base de datos de Neo4j.")
 def obtener_estado_recurso(
@@ -209,3 +221,13 @@ def get_graph_schema() -> GraphSchema:
 
     parse_results = _coerce(results[0])
     return GraphSchema(**parse_results)
+
+@mcp.tool(title="Ejecutar consulta Cypher de solo lectura", description="Ejecuta una consulta Cypher de solo lectura arbitraria contra el grafo. Debe incluir su propio LIMIT; el resultado además se trunca a 100 filas como salvaguarda.")
+def run_cypher_read(
+    query: Annotated[str, Field(title="Consulta Cypher", description="Consulta Cypher de solo lectura. Puede referenciar parámetros con $nombre.")],
+    params: Annotated[dict[str, Any] | None, Field(title="Parámetros", description="Parámetros de la consulta, si la usa.")] = None,
+) -> list[dict[str, Any]]:
+   
+    results = _read(query, **(params or {}))
+    parse_results = [_coerce(result) for result in results]
+    return parse_results
