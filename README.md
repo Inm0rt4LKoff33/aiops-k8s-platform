@@ -28,11 +28,11 @@ un entorno sintético con pocos datos históricos (ver TFM, capítulo de conclus
 
 ## Estructura del repositorio
 
-- `infra/` — configuración del clúster, aplicación de referencia, pila de observabilidad y chaos engineering
+- `infra/` — configuración del clúster, aplicación de referencia, pila de observabilidad, chaos engineering, y los manifiestos de despliegue propios (`infra/k8s/`: namespace, RBAC, Deployments de colectores y servidor MCP)
 - `knowledge-graph/` — esquema del grafo (`schema.md`) y los colectores de telemetría en tiempo real (`telemetry/`: topología, incidencias, experimentos de caos)
-- `pipeline/` — orquestador que levanta, supervisa y reinicia los procesos de recolección
+- `pipeline/` — orquestador que levanta, supervisa y reinicia los procesos de recolección (`Dockerfile` incluido)
 - `pruebas/` — manifiestos de experimentos de Chaos Mesh usados en la campaña de validación
-- `mcp-server/` — servidor MCP que expone el grafo a un agente de IA (ver estado abajo)
+- `mcp-server/` — servidor MCP que expone el grafo a un agente de IA (`Dockerfile` incluido, ver estado abajo)
 - `analysis/`, `dashboard/` — directorios reservados, sin contenido todavía (ver Estado actual)
 
 ## Entorno de datos
@@ -54,4 +54,5 @@ conocida (ground truth).
 - [x] Colectores de topología en tiempo real (reemplazan el pipeline PySpark original)
 - [x] Knowledge Graph (Neo4j): topología + causalidad (`Experimento`/`Incidencia`) + correlación automática por ventana temporal y topología
 - [x] Servidor MCP — 6 herramientas implementadas y probadas contra el clúster real (`obtener_estado_recurso`, `incidencias_activas`, `causa_probable`, `radio_impacto`, `get_graph_schema`, `run_cypher_read`), ver `mcp-server/TESTING.md`
+- [x] Contenerización y despliegue en Kubernetes de los colectores, el orquestador y el servidor MCP (namespace `aiops-platform`, RBAC propio vía ServiceAccount), validado en vivo — ver `infra/k8s/`
 - [ ] Dashboard de visualización — pendiente, trabajo futuro

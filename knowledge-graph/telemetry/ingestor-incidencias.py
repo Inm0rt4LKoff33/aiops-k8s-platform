@@ -1,10 +1,8 @@
+import os
 from flask import Flask, request, jsonify
 from neo4j import GraphDatabase
 
-NEO4J_URI = "bolt://neo4j.knowledge-graph.svc:7687"
-NEO4J_AUTH = ("neo4j", "aiops-tfm-2026")
-
-driver = GraphDatabase.driver(NEO4J_URI, auth=NEO4J_AUTH)
+driver = GraphDatabase.driver(os.environ.get("NEO4J_URI"), auth=(os.environ.get("NEO4J_USER"), os.environ.get("NEO4J_PASSWORD")))
 
 import logging
 

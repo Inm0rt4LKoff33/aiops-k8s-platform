@@ -4,6 +4,7 @@ Cada colector importa de aquí lo que necesite (cliente de Kubernetes,
 driver de Neo4j, constantes del proyecto) en vez de repetir su propia
 inicialización.
 """
+import os
 from datetime import datetime, timezone
 import logging
 import time
@@ -16,14 +17,18 @@ from neo4j import GraphDatabase
 
 logging.basicConfig(level=logging.INFO)
 
-config.load_kube_config()
+try:
+    config.load_kube_config()
+except Exception as e:
+    logging.info("No se pudo cargar la configuración de Kubernetes, intentando cargar la configuración del clúster...")
+    config.load_incluster_config()
+
 apps_v1 = client.AppsV1Api()
 core_v1 = client.CoreV1Api()
 networking_v1 = client.NetworkingV1Api()
 
-NEO4J_URI = "bolt://localhost:7687"
-NEO4J_AUTH = ("neo4j", "aiops-tfm-2026")
-driver = GraphDatabase.driver(NEO4J_URI, auth=NEO4J_AUTH)
+driver = GraphDatabase.driver(os.environ.get("NEO4J_URI"), 
+                              auth=(os.environ.get("NEO4J_USER"), os.environ.get("NEO4J_PASSWORD")))
 
 logger = logging.getLogger(__name__)
 

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 mcp = FastMCP(name="Incidents Infra Observer")
 
 driver = GraphDatabase.driver(
-  os.environ.get("NEO4J_URI", "bolt://localhost:7687"), 
+  os.environ.get("NEO4J_URI"), 
   auth=(os.environ.get("NEO4J_USER"), os.environ.get("NEO4J_PASSWORD"))
 )
 DATABASE = os.environ.get("NEO4J_DATABASE", "neo4j")
