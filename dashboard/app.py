@@ -34,6 +34,32 @@ def _read_query(query: str, **params: Any) -> list[dict[str, Any]]:
     
     return [record.data() for record in records]
 
+@web_app.route("/", methods=["GET"])
+def index():
+    incidences = """
+        MATCH (i:Incidencia)-[r:AFECTA]->(o)
+        WHERE r.hasta IS NULL
+        RETURN count(DISTINCT i) AS num_incidencias
+    """
+    result = _read_query(incidences)
+    num_incidencias = result[0]["num_incidencias"] if result else 0
+    
+    namespace = """
+        MATCH (n) WHERE n.namespace IS NOT NULL 
+        RETURN DISTINCT n.namespace AS namespace
+    """
+    namespace_results = _read_query(namespace)
+    namespaces = [row["namespace"] for row in namespace_results]
+
+    nombres = """
+    MATCH (n) WHERE n.nombre IS NOT NULL RETURN DISTINCT n.nombre AS nombre
+    """
+    nombres_results = _read_query(nombres)
+    nombres = [row["nombre"] for row in nombres_results]
+
+
+    return render_template("index.html", num_incidencias=num_incidencias, namespaces=namespaces, nombres=nombres)
+
 @web_app.route("/incidencias_activas", methods=["GET"])
 def incidencias_activas():
     return render_template("incidencias_activas.html")

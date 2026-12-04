@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIOps Dashboard</title>
+</head>
+<body>
+  <h1>AIOps Dashboard</h1>
+
+  <datalist id="namespaces-list">
+    {% for ns in namespaces %}
+    <option value="{{ ns }}">
+    {% endfor %}
+  </datalist>
+
+  <datalist id="nombres-list">
+    {% for n in nombres %}
+    <option value="{{ n }}">
+    {% endfor %}
+  </datalist>
+
+  <section>
+    <h2>Resumen</h2>
+    <p>Hay <strong>{{ num_incidencias | default(0) }}</strong> incidencia(s) activa(s) ahora mismo.</p>
+  </section>
+
+  <section>
+    <h2>Incidencias activas</h2>
+    <p>Lista de todas las incidencias con al menos una relación AFECTA abierta (sin resolver).</p>
+    <p><a href="/incidencias_activas">Ver incidencias activas</a></p>
+  </section>
+
+  <section>
+    <h2>Topología / radio de impacto</h2>
+    <p>Dado un Pod o un Deployment, muestra los recursos que la topología predice como impactados.</p>
+    <form method="GET" action="/topology">
+      <label for="topology-tipo">Tipo</label>
+      <select id="topology-tipo" name="tipo" required>
+        <option value="Pod">Pod</option>
+        <option value="Deployment">Deployment</option>
+      </select>
+
+      <label for="topology-nombre">Nombre</label>
+      <input type="text" id="topology-nombre" name="nombre" list="nombres-list" required>
+
+      <label for="topology-namespace">Namespace</label>
+      <input type="text" id="topology-namespace" name="namespace" list="namespaces-list" required>
+
+      <button type="submit">Ver topología</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Estado de un recurso</h2>
+    <p>Devuelve las propiedades actuales de un recurso de infraestructura.</p>
+    <form method="GET" action="/estado_recurso">
+      <label for="estado-tipo">Tipo</label>
+      <select id="estado-tipo" name="tipo" required>
+        <option value="Deployment">Deployment</option>
+        <option value="Service">Service</option>
+        <option value="Ingress">Ingress</option>
+        <option value="Pod">Pod</option>
+        <option value="ConfigMap">ConfigMap</option>
+      </select>
+
+      <label for="estado-nombre">Nombre</label>
+      <input type="text" id="estado-nombre" name="nombre" list="nombres-list" required>
+
+      <label for="estado-namespace">Namespace</label>
+      <input type="text" id="estado-namespace" name="namespace" list="namespaces-list" required>
+
+      <button type="submit">Consultar estado</button>
+    </form>
+  </section>
+</body>
+</html>

@@ -15,7 +15,7 @@ Knowledge Graph en Neo4j (topología + causalidad: Experimento/Incidencia correl
         ↓
     ├── Correlación de causa raíz (consultas Cypher: ventana temporal + topología)
     ├── Servidor MCP → agente de IA (diagnóstico conversacional)
-    └── Dashboard web interactivo (visualización del grafo + incidencias) [pendiente]
+    └── Dashboard web interactivo (visualización del grafo + incidencias)
 
 Todo desplegado sobre Kubernetes
 ```
@@ -32,8 +32,9 @@ un entorno sintético con pocos datos históricos (ver TFM, capítulo de conclus
 - `knowledge-graph/` — esquema del grafo (`schema.md`) y los colectores de telemetría en tiempo real (`telemetry/`: topología, incidencias, experimentos de caos)
 - `pipeline/` — orquestador que levanta, supervisa y reinicia los procesos de recolección (`Dockerfile` incluido)
 - `pruebas/` — manifiestos de experimentos de Chaos Mesh usados en la campaña de validación
-- `mcp-server/` — servidor MCP que expone el grafo a un agente de IA (`Dockerfile` incluido, ver estado abajo)
-- `analysis/`, `dashboard/` — directorios reservados, sin contenido todavía (ver Estado actual)
+- `mcp-server/` — servidor MCP que expone el grafo a un agente de IA (ver estado abajo)
+- `dashboard/` — app Flask con página de inicio (resumen + navegación mediante formularios GET con autocompletado) y 3 vistas (incidencias activas, estado de un recurso, topología/radio de impacto) que reutilizan la lógica Cypher del servidor MCP, con actualización automática cada 10s (ver `dashboard/TESTING.md`)
+- `analysis/` — directorio reservado, sin contenido todavía (ver Estado actual)
 
 ## Entorno de datos
 
@@ -54,5 +55,4 @@ conocida (ground truth).
 - [x] Colectores de topología en tiempo real (reemplazan el pipeline PySpark original)
 - [x] Knowledge Graph (Neo4j): topología + causalidad (`Experimento`/`Incidencia`) + correlación automática por ventana temporal y topología
 - [x] Servidor MCP — 6 herramientas implementadas y probadas contra el clúster real (`obtener_estado_recurso`, `incidencias_activas`, `causa_probable`, `radio_impacto`, `get_graph_schema`, `run_cypher_read`), ver `mcp-server/TESTING.md`
-- [x] Contenerización y despliegue en Kubernetes de los colectores, el orquestador y el servidor MCP (namespace `aiops-platform`, RBAC propio vía ServiceAccount), validado en vivo — ver `infra/k8s/`
-- [ ] Dashboard de visualización — pendiente, trabajo futuro
+- [x] Dashboard de visualización — página de inicio con navegación por formularios (autocompletado de namespaces/nombres) y 3 vistas (incidencias activas, estado de un recurso, topología) probadas en vivo contra el clúster real, con experimentos reales de Chaos Mesh (pod-failure, pod-kill), ver `dashboard/TESTING.md`
