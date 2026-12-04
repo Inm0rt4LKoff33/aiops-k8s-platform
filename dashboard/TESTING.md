@@ -41,6 +41,15 @@ uv run --project .. flask --app app:web_app run --port 5050
   curl -s http://127.0.0.1:5050/api/incidencias_activas | python3 -m json.tool
   ```
 
+**Nota — `tipo=Pod` vs `tipo=Deployment` en `/topology`**: un nombre como `adservice`
+solo existe en el grafo como `Deployment` (y como `Service`); el `Pod` real que gestiona
+ese Deployment tiene un nombre distinto, con el sufijo que genera Kubernetes
+(p. ej. `adservice-<hash>-<hash>`), así que `tipo=Pod&nombre=adservice` no encuentra
+nada y la API responde `404`. Para probar la vista con el nombre "limpio" de un
+servicio, usar siempre `tipo=Deployment`; `tipo=Pod` solo sirve con el nombre exacto
+de un Pod, que hay que consultar antes (por ejemplo con `estado_recurso` o una
+consulta Cypher directa).
+
 ## 5. Probar el camino feliz sin esperar una incidencia real
 
 Como normalmente no hay ninguna incidencia activa en el grafo, para ver la vista con
