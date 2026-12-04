@@ -1,0 +1,16 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: demo-podkill
+  namespace: online-boutique
+  annotations:
+    pruebas/alerta-esperada: "DeploymentReplicasNoDisponibles"
+    pruebas/deteccion-max-seg: "120"
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [online-boutique]
+    labelSelectors:
+      app: emailservice
+  duration: "30s"
