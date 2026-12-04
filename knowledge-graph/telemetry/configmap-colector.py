@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from shared import core_v1, json, event_watcher
+import logging
 
-from shared import core_v1, logging, json, event_watcher
-
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
