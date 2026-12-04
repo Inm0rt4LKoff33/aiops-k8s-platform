@@ -8,13 +8,14 @@ driver = GraphDatabase.driver(NEO4J_URI, auth=NEO4J_AUTH)
 
 import logging
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 app = Flask(__name__)
 
 @app.route("/alertmanager", methods=["POST"])
 def alertmanager_webhook():
     response = request.get_json()
-
+    logger.info(f"Payload recibido: {response}")  # línea nueva, temporal
     if response is None:
         return jsonify({"error": "Invalid JSON"}), 400
 
