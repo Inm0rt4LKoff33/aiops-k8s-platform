@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-mcp-server
+  namespace: aiops-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aiops-mcp-server
+  template:
+    metadata:
+      labels:
+        app: aiops-mcp-server
+    spec:
+      # Sin serviceAccountName propio: este componente solo habla con Neo4j,
+      # nunca con la API de Kubernetes, así que no necesita el RBAC de los colectores.
+      containers:
+        - name: aiops-mcp-server
+          image: aiops-mcp-server:local
+          imagePullPolicy: Never # imagen cargada localmente en kind, no se jala de ningún registro
+          ports:
+            - containerPort: 8008
+          env:
+            - name: NEO4J_URI
+              value: bolt://neo4j.knowledge-graph.svc:7687
+            - name: NEO4J_USER
+              valueFrom:
+                secretKeyRef:
+                  name: neo4j-credentials
+                  key: NEO4J_USER
+            - name: NEO4J_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: neo4j-credentials
+                  key: NEO4J_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aiops-mcp-server
+  namespace: aiops-platform
+spec:
+  selector:
+    app: aiops-mcp-server
+  ports:
+    - port: 8008
+      targetPort: 8008

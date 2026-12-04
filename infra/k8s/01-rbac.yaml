@@ -1,0 +1,42 @@
+# ServiceAccount de los colectores y el permiso de solo lectura que necesitan
+# dentro de online-boutique: los recursos nativos que vigilan (Pod, Service,
+# Ingress, ConfigMap, Deployment) y los CRD de Chaos Mesh que lee
+# experimento-colector.py (podchaos, stresschaos). Nada fuera de ese namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aiops-collectors
+  namespace: aiops-platform
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: aiops-collectors-reader
+  namespace: online-boutique
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["chaos-mesh.org"]
+    resources: ["podchaos", "stresschaos"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aiops-collectors-reader-binding
+  namespace: online-boutique
+subjects:
+  - kind: ServiceAccount
+    name: aiops-collectors
+    namespace: aiops-platform
+roleRef:
+  kind: Role
+  name: aiops-collectors-reader
+  apiGroup: rbac.authorization.k8s.io

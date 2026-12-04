@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-collectors
+  namespace: aiops-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aiops-collectors
+  template:
+    metadata:
+      labels:
+        app: aiops-collectors
+    spec:
+      serviceAccountName: aiops-collectors
+      containers:
+        - name: aiops-collectors
+          image: aiops-colectores:local
+          imagePullPolicy: Never # imagen cargada localmente en kind, no se jala de ningún registro
+          env:
+            - name: NEO4J_URI
+              value: bolt://neo4j.knowledge-graph.svc:7687
+            - name: NEO4J_USER
+              valueFrom:
+                secretKeyRef:
+                  name: neo4j-credentials
+                  key: NEO4J_USER
+            - name: NEO4J_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: neo4j-credentials
+                  key: NEO4J_PASSWORD
