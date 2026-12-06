@@ -1,64 +1,16 @@
-import os
-from flask import Flask, abort, request, render_template, jsonify
-from neo4j import GraphDatabase, RoutingControl
-from neo4j.exceptions import ClientError, ServiceUnavailable
-from typing import Any
-
-
-driver = GraphDatabase.driver(os.environ.get("NEO4J_URI"), 
-                              auth=(os.environ.get("NEO4J_USER"), os.environ.get("NEO4J_PASSWORD")))
-DATABASE = os.environ.get("NEO4J_DATABASE", "neo4j")
+from flask import Flask, request, render_template, jsonify
+from neo4j.exceptions import ClientError, ServiceUnavailable, Neo4jError
+from helper import _read_query, _coerced_values, get_all_deployments, get_all_namespaces, get_all_nombres, get_active_incidents, get_all_pods
 
 web_app = Flask(__name__)
 
-def _coerced_values(v: Any) -> Any:
-    if isinstance(v, dict):
-        return {k: _coerced_values(val) for k, val in v.items()}
-
-    elif isinstance(v, list):
-        return [_coerced_values(item) for item in v]
-    
-    elif isinstance(v, (str, int, float, bool, type(None))):
-        return v
-    
-    else:
-        return str(v)
-
-def _read_query(query: str, **params: Any) -> list[dict[str, Any]]:
-    try:
-        records = driver.execute_query(query, params, database_=DATABASE, routing_=RoutingControl.READ).records
-    except ServiceUnavailable:
-      abort(503, description="No se pudo conectar con Neo4j.")
-    except ClientError as e:
-      abort(502, description=f"Consulta rechazada por Neo4j: {e.message}")
-    
-    return [record.data() for record in records]
-
 @web_app.route("/", methods=["GET"])
 def index():
-    incidences = """
-        MATCH (i:Incidencia)-[r:AFECTA]->(o)
-        WHERE r.hasta IS NULL
-        RETURN count(DISTINCT i) AS num_incidencias
-    """
-    result = _read_query(incidences)
-    num_incidencias = result[0]["num_incidencias"] if result else 0
-    
-    namespace = """
-        MATCH (n) WHERE n.namespace IS NOT NULL 
-        RETURN DISTINCT n.namespace AS namespace
-    """
-    namespace_results = _read_query(namespace)
-    namespaces = [row["namespace"] for row in namespace_results]
+    num_incidencias = get_active_incidents()
+    deployments = get_all_deployments()
+    pods = get_all_pods()
 
-    nombres = """
-    MATCH (n) WHERE n.nombre IS NOT NULL RETURN DISTINCT n.nombre AS nombre
-    """
-    nombres_results = _read_query(nombres)
-    nombres = [row["nombre"] for row in nombres_results]
-
-
-    return render_template("index.html", num_incidencias=num_incidencias, namespaces=namespaces, nombres=nombres)
+    return render_template("index.html", num_incidencias=num_incidencias, deployments=deployments, pods=pods)
 
 @web_app.route("/incidencias_activas", methods=["GET"])
 def incidencias_activas():
@@ -111,6 +63,12 @@ def api_incidencias_activas():
 
 @web_app.route("/estado_recurso", methods=["GET"])
 def estado_recurso():
+    namespaces = get_all_namespaces()
+    nombres = get_all_nombres()
+    return render_template("estado_recurso.html", nombres=nombres, namespaces=namespaces)
+
+@web_app.route("/api/estado_recurso", methods=["GET"])
+def api_estado_recurso():
     namespace = request.args.get("namespace")
     nombre = request.args.get("nombre")
     tipo = request.args.get("tipo")
@@ -135,7 +93,11 @@ def estado_recurso():
 
 @web_app.route("/topology", methods=["GET"])
 def topology():
-    return render_template("topology.html")
+
+    namespaces = get_all_namespaces()
+    nombres = get_all_nombres()
+
+    return render_template("topology.html", namespaces=namespaces, nombres=nombres)
 
 @web_app.route("/api/topology", methods=["GET"])
 def api_topology():
@@ -154,7 +116,7 @@ def api_topology():
     """
     variable="d"
   else:
-    abort(400,f"Tipo de recurso no válido: {tipo}")
+    return jsonify({"error" : f"Tipo de recurso no válido: {tipo}"})
 
   
   query = f"""
@@ -171,7 +133,7 @@ def api_topology():
   
   result = _read_query(query, nombre=nombre, namespace=namespace)
   if not result:
-      abort(404, f"No se encontró el recurso {tipo} {nombre} en el namespace {namespace}.")
+     return jsonify({"error": f"No se encontró el recurso {tipo} {nombre} en el namespace {namespace}."})
 
   parse_results = _coerced_values(result[0])
   nodes = [{"id": f"{tipo}/{nombre}/{namespace}", "tipo": tipo, "nombre": parse_results["nombre"], "namespace": parse_results["namespace"]}]
@@ -182,3 +144,16 @@ def api_topology():
                     "target": f"{r['tipo']}/{r['nombre']}/{r['namespace']}"})
 
   return jsonify({"nodes": nodes, "edges": edges})
+
+@web_app.errorhandler(ClientError)
+def client_error_handler(e):
+   return jsonify(error="bad_request", code=400, detail=e.message), 400
+
+@web_app.errorhandler(ServiceUnavailable)
+def service_unavailable_handler(e):
+   web_app.logger.error(f"Neo4j inalcanzable: {e}")
+   return jsonify(error="service_unavailable"), 503
+
+@web_app.errorhandler(Neo4jError)
+def handle_neo4j_error(e):
+    return jsonify(error="database_error", code=500, detail=e.message), 500

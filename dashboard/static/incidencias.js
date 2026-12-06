@@ -1,21 +1,26 @@
-window.addEventListener('DOMContentLoaded', (event) => {
+window.addEventListener("DOMContentLoaded", (event) => {
   fetchIncidencias(); // Fetch incidencias immediately on page load
   setInterval(fetchIncidencias, 10000);
 });
 
 function fetchIncidencias() {
-  fetch(`/api/incidencias_activas`+window.location.search)
-    .then(response => response.json())
-    .then(data => {
-      renderIncidencias(data); // Wrap the data in an array to match the expected structure
+  fetch(`/api/incidencias_activas` + window.location.search)
+    .then((response) => response.json())
+    .then((data) => {
+      document.getElementById("error-container").innerHTML = ""
+      if (data.error) {
+        renderError(data.error);
+      } else {
+        renderIncidencias(data);
+      }
     })
-    .catch(error => console.error('Error fetching incidencias:', error));
+    .catch((error) => console.error("Error fetching incidencias:", error));
 }
 
 function renderIncidencias(incidencias) {
   const div = document.getElementById("incidencias-container");
-  div.innerHTML = ""; // Clear previous content 
-  incidencias.forEach(incidencia => {
+  div.innerHTML = ""; // Clear previous content
+  incidencias.forEach((incidencia) => {
     const incidenciaDiv = document.createElement("div");
     incidenciaDiv.innerHTML = `
       <h3>Incidencia ID: ${incidencia.id}</h3>
@@ -26,11 +31,20 @@ function renderIncidencias(incidencias) {
       <p>Detectada en: ${incidencia.detectada_en}</p>
       <h4>Afectados:</h4>
       <ul>
-        ${incidencia.afectados.map(afectado => `
+        ${incidencia.afectados
+          .map(
+            (afectado) => `
           <li>${afectado.tipo} - ${afectado.nombre} (Namespace: ${afectado.namespace})</li>
-        `).join('')}
+        `,
+          )
+          .join("")}
       </ul>
     `;
     div.appendChild(incidenciaDiv);
   });
+}
+
+function renderError(mensaje) {
+  const div = document.getElementById("error-container");
+  div.innerHTML = `<p>${mensaje}</p>`;
 }

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<datalist id="namespaces-list">
+  {% for ns in namespaces %}
+  <option value="{{ ns }}">
+    {% endfor %}
+</datalist>
+
+<datalist id="nombres-list">
+  {% for n in nombres %}
+  <option value="{{ n }}">
+    {% endfor %}
+</datalist>
+
+
+<section>
+  <h2>Estado de un recurso</h2>
+  <p>Devuelve las propiedades actuales de un recurso de infraestructura.</p>
+  <form method="GET" action="/estado_recurso">
+    <label for="estado-tipo">Tipo</label>
+    <select id="estado-tipo" name="tipo" required>
+      <option value="Deployment">Deployment</option>
+      <option value="Service">Service</option>
+      <option value="Ingress">Ingress</option>
+      <option value="Pod">Pod</option>
+      <option value="ConfigMap">ConfigMap</option>
+    </select>
+
+    <label for="estado-nombre">Nombre</label>
+    <input type="text" id="estado-nombre" name="nombre" list="nombres-list" required>
+
+    <label for="estado-namespace">Namespace</label>
+    <input type="text" id="estado-namespace" name="namespace" list="namespaces-list" required>
+
+    <button type="submit">Consultar estado</button>
+  </form>
+</section>
+
+<div id="estado-container"></div>
+
+<script src="/static/estado_recurso.js"></script>
+
+{% endblock %}

@@ -1,16 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.1/cytoscape.min.js"></script>
-  <title>Topology</title>
-</head>
+{% block content %}
 
-<body>
-  <div id="cy" style="width: 100%; height: 600px;"></div>
-</body>
+<datalist id="namespaces-list">
+  {% for ns in namespaces %}
+  <option value="{{ ns }}">
+    {% endfor %}
+</datalist>
+
+<datalist id="nombres-list">
+  {% for n in nombres %}
+  <option value="{{ n }}">
+    {% endfor %}
+</datalist>
+
+<div>
+  <section>
+    <h2>Topología / radio de impacto</h2>
+    <p>Dado un Pod o un Deployment, muestra los recursos que la topología predice como impactados.</p>
+    <form method="GET" action="/topology">
+      <label for="topology-tipo">Tipo</label>
+      <select id="topology-tipo" name="tipo" required>
+        <option value="Pod">Pod</option>
+        <option value="Deployment">Deployment</option>
+      </select>
+
+      <label for="topology-nombre">Nombre</label>
+      <input type="text" id="topology-nombre" name="nombre" list="nombres-list" required>
+
+      <label for="topology-namespace">Namespace</label>
+      <input type="text" id="topology-namespace" name="namespace" list="namespaces-list" required>
+
+      <button type="submit">Ver topología</button>
+    </form>
+  </section>
+</div>
+
+<div id="cy" style="width: 100%; height: 600px;"></div>
+
+<script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
 <script src="/static/topology.js"></script>
 
-</html>
+{% endblock %}

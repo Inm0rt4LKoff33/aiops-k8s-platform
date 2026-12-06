@@ -1,6 +1,8 @@
 window.addEventListener("DOMContentLoaded", (event) => {
-  loadTopology(); // Fetch incidencias immediately on page load
-  setInterval(loadTopology, 10000);
+  if (window.location.search) {
+    loadTopology(); // Fetch incidencias immediately on page load
+    setInterval(loadTopology, 10000);
+  }
 });
 
 const cv = cytoscape({
@@ -27,7 +29,12 @@ function loadTopology() {
   fetch(`/api/topology` + window.location.search)
     .then((response) => response.json())
     .then((data) => {
-      renderTopology(data); // Wrap the data in an array to match the expected structure
+      document.getElementById("error-container").innerHTML = ""
+      if (data.error) {
+        renderError(data.error);
+      } else {
+        renderTopology(data);
+      }
     })
     .catch((error) => console.error("Error fetching topology:", error));
 }
@@ -47,4 +54,9 @@ function renderTopology(topology) {
   cv.add(nuevosElementos); // agrega la lista ya convertida (nodos + aristas)
   cv.layout({ name: "cose" }).run(); // reacomoda visualmente
  
+}
+
+function renderError(mensaje) {
+  const div = document.getElementById("error-container");
+  div.innerHTML = `<p>${mensaje}</p>`;
 }
