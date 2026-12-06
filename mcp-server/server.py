@@ -277,27 +277,6 @@ def estado_saludable() -> dict[str, Any]:
                            severidad_maxima=severidad_maxima, 
                            incidencias=incidencias_activas).model_dump()
 
-
-# --- 3. Vigilancia en segundo plano + notificación push ------
-# ADVERTENCIA (ver investigación previa): la documentación de FastMCP dice que
-# mcp.notify_resource_updated(uri) solo llega a clientes con un "listen stream"
-# abierto — asociado al protocolo MCP más nuevo y, probablemente, al transporte
-# streamable-http. Con stdio (que es como Claude Desktop se conecta hoy) NO está
-# confirmado que la notificación llegue. Esto hay que probarlo en vivo una vez
-# escrito; si no llega, es un hallazgo real y honesto que documentar en el TFM,
-# no un bug a perseguir indefinidamente.
-#
-# TODO (tú decides, verifica en https://gofastmcp.com/servers/context y
-# https://gofastmcp.com/servers/resources cuál es el hook correcto): FastMCP se
-# lanza aquí vía `fastmcp run` + fastmcp.json, sin un mcp.run() explícito en este
-# archivo, así que no hay un punto obvio de "startup" donde arrancar una tarea
-# en segundo plano. Dos caminos a investigar:
-#   (a) FastMCP(..., lifespan=...) — un lifespan de ASGI/Starlette que arranque
-#       la tarea al iniciar el servidor (si FastMCP lo soporta para este modo).
-#   (b) Un asyncio.create_task(...) disparado perezosamente la primera vez que
-#       se invoca cualquier tool/resource (más feo, pero no depende de un hook
-#       de arranque que quizás no exista en este modo de lanzamiento).
-
 _ultimo_estado: tuple[int, str | None] | None = None
 
 async def _vigilar_estado_saludable(intervalo_seg: int = 10) -> None:
