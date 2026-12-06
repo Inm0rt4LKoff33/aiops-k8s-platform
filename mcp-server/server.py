@@ -1,13 +1,22 @@
+import asyncio
 import os
 from typing import Annotated, Any, Literal
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
+from fastmcp.server.lifespan import lifespan
+
 from neo4j import GraphDatabase, RoutingControl
 from neo4j.exceptions import ClientError, ServiceUnavailable
 from pydantic import BaseModel, Field
 
-mcp = FastMCP(name="Incidents Infra Observer")
+@lifespan
+async def vigilancia_lifespan(server):
+    task = asyncio.create_task(_vigilar_estado_saludable())
+    yield {}
+    task.cancel()
+
+mcp = FastMCP(name="Incidents Infra Observer", lifespan=vigilancia_lifespan)
 
 driver = GraphDatabase.driver(
   os.environ.get("NEO4J_URI"), 
@@ -34,6 +43,11 @@ class IncidenciaActiva(BaseModel):
     tipo: str
     nombre: str
     namespace: str
+
+class EstadoSaludable(BaseModel):
+    num_incidencias_activas: int
+    severidad_maxima: str | None  # "SEV1" | "SEV3" | "SEV4" | None si no hay ninguna activa
+    incidencias: list[IncidenciaActiva]
 
 class SintomaAfectado(BaseModel):
     alertname: str
@@ -231,3 +245,71 @@ def run_cypher_read(
     results = _read(query, **(params or {}))
     parse_results = _coerce(results[:MAX_ROWS])  # Truncar a MAX_ROWS como salvaguarda
     return parse_results
+
+@mcp.resource(
+    uri="data://estado_saludable",
+    name="Estado saludable de la infraestructura",
+    description="Resumen agregado: número de incidencias activas, severidad máxima, y el detalle de cada una.",
+    mime_type="application/json",
+)
+def estado_saludable() -> dict[str, Any]:
+    query = f"""
+            MATCH (i:Incidencia)-[r:AFECTA]->(o)
+            WHERE r.hasta IS NULL
+            RETURN i.id AS incidencia_id, i.titulo AS titulo, i.severidad AS severidad, 
+                   r.sintoma AS sintoma, r.alertname AS alertname, r.desde AS desde, 
+                   labels(o)[0] AS tipo, o.nombre AS nombre, o.namespace AS namespace
+        """
+    results = _read(query)
+    if not results:
+        return EstadoSaludable(num_incidencias_activas=0, severidad_maxima=None, incidencias=[]).model_dump()
+    
+    parse_results = [_coerce(result) for result in results]
+
+    incidencias_activas = [IncidenciaActiva(**r) for r in parse_results]
+    severidades = [inc.severidad for inc in incidencias_activas]
+
+    severidad_maxima = None
+    if severidades:
+        severidad_maxima = max(severidades, key=lambda x: ("SEV4", "SEV3", "SEV1").index(x))
+
+    return EstadoSaludable(num_incidencias_activas=len(incidencias_activas), 
+                           severidad_maxima=severidad_maxima, 
+                           incidencias=incidencias_activas).model_dump()
+
+
+# --- 3. Vigilancia en segundo plano + notificación push ------
+# ADVERTENCIA (ver investigación previa): la documentación de FastMCP dice que
+# mcp.notify_resource_updated(uri) solo llega a clientes con un "listen stream"
+# abierto — asociado al protocolo MCP más nuevo y, probablemente, al transporte
+# streamable-http. Con stdio (que es como Claude Desktop se conecta hoy) NO está
+# confirmado que la notificación llegue. Esto hay que probarlo en vivo una vez
+# escrito; si no llega, es un hallazgo real y honesto que documentar en el TFM,
+# no un bug a perseguir indefinidamente.
+#
+# TODO (tú decides, verifica en https://gofastmcp.com/servers/context y
+# https://gofastmcp.com/servers/resources cuál es el hook correcto): FastMCP se
+# lanza aquí vía `fastmcp run` + fastmcp.json, sin un mcp.run() explícito en este
+# archivo, así que no hay un punto obvio de "startup" donde arrancar una tarea
+# en segundo plano. Dos caminos a investigar:
+#   (a) FastMCP(..., lifespan=...) — un lifespan de ASGI/Starlette que arranque
+#       la tarea al iniciar el servidor (si FastMCP lo soporta para este modo).
+#   (b) Un asyncio.create_task(...) disparado perezosamente la primera vez que
+#       se invoca cualquier tool/resource (más feo, pero no depende de un hook
+#       de arranque que quizás no exista en este modo de lanzamiento).
+
+_ultimo_estado: tuple[int, str | None] | None = None
+
+async def _vigilar_estado_saludable(intervalo_seg: int = 10) -> None:
+    global _ultimo_estado
+    while True:
+        await asyncio.sleep(intervalo_seg)
+        try:
+            actual_model = estado_saludable()
+            actual = (actual_model["num_incidencias_activas"], actual_model["severidad_maxima"])
+        except Exception:
+            continue
+
+        if actual != _ultimo_estado:
+            _ultimo_estado = actual
+            await mcp.notify_resource_updated("data://estado_saludable")
