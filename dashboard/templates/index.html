@@ -10,26 +10,29 @@
 </section>
 
 <section>
-  <div>
+  <h2>Revision de Deployments</h2>
+  <div class="grid">
     {% for dict in deployments %}
     {% for key, value in dict.items() %}
-    <div>
+    <article>
       <div>
         <h5>{{ key }}</h5>
-        <p>{{ value }}</p>
+        <p class="{{ 'alerta' if key == 'con_incidencia' and value else '' }}">{{ value }}</p>
       </div>
-    </div>
+    </article>
     {% endfor %}
     {% endfor %}
-
+  </div>
+  <h2>Estado de Pods</h2>
+  <div class="grid">
     {% for dict in pods %}
     {% for key, value in dict.items() %}
-    <div>
+    <article>
       <div>
         <h5>{{ key }}</h5>
-        <p>{{ value }}</p>
+        <p class="{{ 'alerta' if key == 'con_incidencia' and value else '' }}">{{ value }}</p>
       </div>
-    </div>
+    </article>
     {% endfor %}
     {% endfor %}
   </div>

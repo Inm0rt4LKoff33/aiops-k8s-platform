@@ -1,0 +1,109 @@
+.topology-canvas {
+  width: 100%;
+  height: 600px;
+  border: var(--pico-border-width) solid var(--pico-muted-border-color);
+  border-radius: var(--pico-border-radius);
+}
+
+#error-container:not(:empty) {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid var(--pico-del-color);
+  background-color: var(--pico-del-background-color);
+  border-radius: var(--pico-border-radius);
+}
+
+article h5 {
+  color: var(--pico-muted-color);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+article p {
+  font-size: 2rem;
+  font-weight: bold;
+  margin: 0;
+}
+
+article p.alerta {
+  color: var(--pico-del-color);
+}
+
+nav {
+  padding: 1rem 1.5rem;
+  border-bottom: var(--pico-border-width) solid var(--pico-muted-border-color);
+  margin-bottom: 1.5rem;
+}
+
+nav ul {
+  gap: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  nav ul {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+}
+
+nav a[aria-current="page"] {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+#incidencias-container > div {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: var(--pico-border-width) solid var(--pico-muted-border-color);
+  border-left-width: 4px;
+  border-radius: var(--pico-border-radius);
+}
+
+#incidencias-container > div[data-severidad="SEV1"] {
+  border-left-color: var(--pico-del-color);
+}
+
+#incidencias-container > div[data-severidad="SEV3"] {
+  border-left-color: #c77d00;
+}
+
+#incidencias-container > div[data-severidad="SEV4"] {
+  border-left-color: var(--pico-muted-border-color);
+}
+
+#incidencias-container h3 {
+  margin-bottom: 0.25rem;
+}
+
+#incidencias-container h4 {
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+#estado-container ul {
+  list-style: none;
+  padding: 0;
+}
+
+#estado-container li {
+  list-style: none;
+  padding: 0.5rem 0;
+  border-bottom: var(--pico-border-width) solid var(--pico-muted-border-color);
+}
+
+#estado-container li:last-child {
+  border-bottom: none;
+}
+
+form fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+form button[type="submit"] {
+  max-width: 300px;
+}

@@ -19,21 +19,35 @@
   <h2>Estado de un recurso</h2>
   <p>Devuelve las propiedades actuales de un recurso de infraestructura.</p>
   <form method="GET" action="/estado_recurso">
-    <label for="estado-tipo">Tipo</label>
-    <select id="estado-tipo" name="tipo" required>
-      <option value="Deployment">Deployment</option>
-      <option value="Service">Service</option>
-      <option value="Ingress">Ingress</option>
-      <option value="Pod">Pod</option>
-      <option value="ConfigMap">ConfigMap</option>
-    </select>
 
-    <label for="estado-nombre">Nombre</label>
-    <input type="text" id="estado-nombre" name="nombre" list="nombres-list" required>
+    <div class="grid">
+      <label for="estado-tipo">Tipo</label>
+      <fieldset>
+        <select id="estado-tipo" name="tipo" required>
+          <option value="Deployment">Deployment</option>
+          <option value="Service">Service</option>
+          <option value="Ingress">Ingress</option>
+          <option value="Pod">Pod</option>
+          <option value="ConfigMap">ConfigMap</option>
+        </select>
+      </fieldset>
 
-    <label for="estado-namespace">Namespace</label>
-    <input type="text" id="estado-namespace" name="namespace" list="namespaces-list" required>
+    </div>
 
+    <div class="grid">
+      <label for="estado-nombre">Nombre</label>
+      <fieldset>
+        <input type="text" id="estado-nombre" name="nombre" list="nombres-list" required>
+      </fieldset>
+    </div>
+
+    <div class="grid">
+      <label for="estado-namespace">Namespace</label>
+
+      <fieldset>
+        <input type="text" id="estado-namespace" name="namespace" list="namespaces-list" required>
+      </fieldset>
+    </div>
     <button type="submit">Consultar estado</button>
   </form>
 </section>

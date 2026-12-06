@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/styles.css">
   <title>Dashboard AIOps</title>
 </head>
 
@@ -13,19 +13,23 @@
   <div>
     <nav>
       <ul>
-        <li><a href="{{ url_for('index') }}">Inicio</a></li>
-        <li><a href="{{ url_for('incidencias_activas') }}">Incidencias Activas</a></li>
-        <li><a href="{{ url_for('topology') }}">Topologia</a></li>
-        <li><a href="{{ url_for('estado_recurso') }}">Estado de Recurso</a></li>
+        <li><a href="{{ url_for('index') }}" {% if request.endpoint=='index' %}aria-current="page" {% endif
+            %}>Inicio</a></li>
+        <li><a href="{{ url_for('incidencias_activas') }}" {% if request.endpoint=='incidencias_activas'
+            %}aria-current="page" {% endif %}>Incidencias Activas</a></li>
+        <li><a href="{{ url_for('topology') }}" {% if request.endpoint=='topology' %}aria-current="page" {% endif
+            %}>Topologia</a></li>
+        <li><a href="{{ url_for('estado_recurso') }}" {% if request.endpoint=='estado_recurso' %}aria-current="page" {%
+            endif %}>Estado de Recurso</a></li>
       </ul>
     </nav>
   </div>
-  <div>
+  <main class="container">
     <div id="error-container"></div>
     {% block content %}
 
     {% endblock %}
-  </div>
+    </div>
 </body>
 
 </html>
